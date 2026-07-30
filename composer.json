@@ -27,10 +27,10 @@
             "role": "Author"
         }
     ],
-    "homepage": "https://github.com/phpalto/language-detector",
+    "homepage": "https://github.com/altophp/language-detector",
     "support": {
-        "issues": "https://github.com/phpalto/language-detector/issues",
-        "docs": "https://github.com/phpalto/language-detector#readme"
+        "issues": "https://github.com/altophp/language-detector/issues",
+        "docs": "https://github.com/altophp/language-detector#readme"
     },
     "funding": [
         {

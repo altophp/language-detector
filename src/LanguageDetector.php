@@ -156,10 +156,10 @@ class LanguageDetector
             // Check if 'php' profile exists before returning definitively
             if (isset($this->profiles['php'])) {
                 return DetectionResult::definitive('php');
-            } else {
-                // If no PHP profile, treat as highly likely but maybe slightly less confident
-                return DetectionResult::create('php', 0.90);
             }
+
+            // If no PHP profile, treat as highly likely but maybe slightly less confident
+            return DetectionResult::create('php', 0.90);
         }
 
         // 2. Heuristic Scoring for all languages defined in profiles
@@ -203,9 +203,9 @@ class LanguageDetector
             }
 
             return DetectionResult::create($bestLang, $confidence);
-        } else {
-            return DetectionResult::none();
         }
+
+        return DetectionResult::none();
     }
 
     /**
