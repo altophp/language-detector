@@ -186,7 +186,7 @@ class LanguageDetector
             $estimatedReasonableMaxScore = 15.0; // Lowered from 30.0 for better short-snippet detection
             $confidence = min(1.0, $maxScore / $estimatedReasonableMaxScore);
 
-            if ($secondMaxScore > 0 && $maxScore > 0) {
+            if ($secondMaxScore > 0) {
                 $ratio = $secondMaxScore / $maxScore;
                 if ($ratio > 0.7) {
                     $confidence *= (1.0 - $ratio * 0.8);
