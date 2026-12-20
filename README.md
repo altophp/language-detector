@@ -1,146 +1,188 @@
-![Alto Language Detector](https://your-cdn.example.com/logo.svg)
+# ALTO Language Detector
 
-# Alto Language Detector
+ALTO Language Detector identifies the programming language of a code snippet
+and returns it with a confidence score between 0 and 1. It scores each snippet
+against language profiles written as plain PHP arrays, and confirms PHP code
+with the PHP tokenizer.
 
-A blazing-fast, pluggable PHP library to **identify the programming language of a code snippet** using a smart heuristic engine. 
+<p align="center">
+  <a href="https://github.com/altophp/language-detector"><img alt="PHP Version" src="https://img.shields.io/badge/PHP-8.3+-1e40af?logoColor=white&amp;labelColor=000"></a>
+  <a href="https://github.com/altophp/language-detector/actions"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/altophp/language-detector/CI.yml?branch=main&amp;label=Tests&amp;logoColor=white&amp;logoSize=auto&amp;labelColor=000&amp;color=2563eb"></a>
+  <a href="https://packagist.org/packages/alto/language-detector"><img alt="Packagist Version" src="https://img.shields.io/packagist/v/alto/language-detector?label=Stable&amp;logoColor=white&amp;logoSize=auto&amp;labelColor=000&amp;color=4ba3f7"></a>
+  <a href="https://github.com/sponsors/smnandre"><img alt="GitHub Sponsors" src="https://img.shields.io/github/sponsors/smnandre?logo=github-sponsors&amp;logoColor=4ba3f7&amp;logoSize=auto&amp;label=%20Sponsor&amp;labelColor=000&amp;color=2979ff"></a>
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/github/license/altophp/language-detector?label=License&amp;logoColor=white&amp;logoSize=auto&amp;labelColor=000&amp;color=1e40af"></a>
+</p>
 
-Lightweight, extensible, and battle-tested for 12 of the most popular languages today.
+Use it to pick a syntax highlighter, label a pasted snippet, or route code to
+the right tool when the language is not declared. The package has no runtime
+dependencies, ships profiles for 12 languages, and accepts your own profiles
+for any other language.
 
-## Features
-
-* **High-precision detection** with confidence scoring
-* **Heuristics-based engine** using language-specific markers, keywords & patterns
-* **PHP-optimized**: Uses the native tokenizer for unmatched accuracy
-* **Extensible**: Add your own languages in seconds
-* **Zero dependencies**, ultra-light footprint
-
-## 🧠 How It Works
-
-The detector computes a score for each supported language based on:
-
-* **Markers**: Unique syntax signatures (e.g., `fn main()` in Rust)
-* **Keywords**: Common language-specific tokens (e.g., `let`, `function`)
-* **Regex patterns**: Structural indicators (e.g., arrow functions, tag formats)
-* **Negative markers**: Penalize false positives (e.g., `class` in procedural snippets)
-* **PHP tokenizer**: Leveraged when `<?php` is found for definitive detection
-
-Each snippet is scored and the most likely language is returned with a **confidence value between 0 and 1**.
-
-## ✅ Supported Languages
-
-```txt
-css, go, html, java, javascript, php, python, ruby, svg, twig, typescript, xml
+```php
+$detector->detect('package main')->getLanguage(); // "go"
 ```
 
-Want more? [Add your own](#adding-a-language) with just one file.
+## Installation
 
----
-
-## 📦 Installation
+Install ALTO Language Detector with Composer:
 
 ```bash
 composer require alto/language-detector
 ```
 
----
+ALTO Language Detector requires PHP 8.3 or later.
 
-## 🧪 Usage
+The `tokenizer` extension, enabled in standard PHP builds, confirms PHP code.
+Without it, PHP is scored like the other languages.
+
+## Quick Start
+
+Create a detector from the bundled profile directory, then pass it a snippet:
 
 ```php
 use Alto\LanguageDetector\LanguageDetector;
 
-$detector = new LanguageDetector();
-$code = '<?php echo "Hello!";';
+$detector = new LanguageDetector(__DIR__.'/vendor/alto/language-detector/data/language');
 
-$result = $detector->detect($code);
+$result = $detector->detect('const greet = (name) => console.log(`Hello ${name}`);');
 
-if ($result->getLanguage()) {
-    echo "Language: {$result->getLanguage()} ({$result->getConfidence()})";
-} else {
-    echo "Could not confidently detect language.";
-}
+echo $result->getLanguage();                   // javascript
+printf('%.2f', $result->getConfidence());      // 1.00
+var_dump($result->isConfident());              // bool(true)
 ```
 
----
+`detect()` returns a `DetectionResult`. `getLanguage()` returns the profile
+name, or `null` when no language reaches the confidence threshold.
 
-## 🔍 Example Output
+## Supported Languages
 
-| Code Sample               | Detected Language | Confidence |
-| ------------------------- | ----------------- | ---------- |
-| `<?php echo "Hi";`        | php               | 0.98       |
-| `console.log("Hello")`    | javascript        | 0.87       |
-| `public class Hello {}`   | java              | 0.94       |
-| `fn main() {}`            | go                | 0.81       |
-| `???` (ambiguous snippet) | *none*            | < 0.25     |
+The bundled `data/language/` directory holds one profile file per language:
 
----
+```txt
+css, go, html, java, javascript, php, python, ruby, svg, twig, typescript, xml
+```
 
-## 🛠 Adding a Language
+The package also ships `data/languages_signatures.php`, a single file with 21
+shorter profiles, including bash, c, cpp, csharp, json, kotlin, markdown, rust,
+scss, sql, swift and yaml. Its profiles hold fewer signals, so they return
+lower confidence scores than the per-language files.
 
-Just drop a file in `data/language/yourlang.php`:
+Results from the bundled directory:
+
+| Snippet | Language | Confidence |
+| --- | --- | --- |
+| `<?php echo "Hello";` | `php` | 0.98 |
+| `public class Hello { public static void main(String[] args) {} }` | `java` | 1.00 |
+| `{% for item in items %}{{ item.name }}{% endfor %}` | `twig` | 1.00 |
+| `console.log("Hello world");` | `javascript` | 0.35 |
+| `body { color: red; margin: 0; }` | `css` | 0.42 |
+| `hello world foo` | `null` | 0.14 |
+
+## Detection Results
+
+`DetectionResult` exposes three methods:
+
+- `getLanguage(): ?string` returns the detected profile name, or `null`.
+- `getConfidence(): float` returns a score between 0.0 and 1.0.
+- `isConfident(float $threshold = 0.5): bool` returns `true` when a language
+  is set and its confidence reaches the threshold.
 
 ```php
+$result = $detector->detect('console.log("Hello world");');
+
+$result->getLanguage();      // "javascript"
+$result->isConfident();      // false (confidence 0.35)
+$result->isConfident(0.3);   // true
+```
+
+Snippets shorter than 10 characters, after trimming, return `null` with a
+confidence of 0. Scores below `LanguageDetector::CONFIDENCE_THRESHOLD` (0.20)
+also return `null`, with the computed confidence.
+
+## How It Works
+
+For each profile, the detector adds the weights of four kinds of signals:
+
+- `markers`: strings the snippet starts with, such as `package main`. The first
+  matching marker counts.
+- `keywords`: strings found anywhere in the snippet, case-insensitive.
+- `patterns`: regular expressions matched against the snippet.
+- `negative_keywords`: strings that lower the score when found, with a
+  negative weight.
+
+The highest score becomes the result. Its confidence drops when the second
+best score is close, and grows slightly with snippet length.
+
+Before scoring, the detector runs the PHP tokenizer on snippets that contain
+`<?`, `$`, `->` or `::`. When the tokens show PHP syntax, the result is `php`
+with a confidence of 0.98.
+
+## Custom Profiles
+
+The constructor accepts a directory of profile files or a single profile file.
+Each file returns an array keyed by language name:
+
+```php
+// profiles/rust.php
 return [
     'rust' => [
-        'markers' => [ 'fn main()' => 10 ],
-        'keywords' => [ 'let ' => 2, 'impl ' => 3 ],
-        'patterns' => [ '/fn\\s+\\w+\\s*\\(.*\\)/' => 4 ],
-        'negative_keywords' => [ 'function(' => -5 ],
-    ]
+        'markers' => ['fn main()' => 10, 'use std::' => 10],
+        'keywords' => ['let mut ' => 3, 'impl ' => 3, 'println!' => 4],
+        'patterns' => ['/\bfn\s+\w+\s*\(/' => 4],
+        'negative_keywords' => ['function ' => -5],
+    ],
 ];
 ```
 
-The detector will load it automatically. No extra config needed.
-
----
-
-## 🔧 Custom Profiles
-
-Use your own language definitions:
-
 ```php
-$detector = new LanguageDetector('/my/custom/profiles.php');
-// or a directory of profile files
-$detector = new LanguageDetector('/profiles/');
+$detector = new LanguageDetector(__DIR__.'/profiles');
+
+$result = $detector->detect('fn main() { let mut total = 0; println!("{}", total); }');
+
+echo $result->getLanguage();                   // rust
+printf('%.2f', $result->getConfidence());      // 1.00
 ```
 
+A directory loads every `*.php` file in it. To keep the bundled languages,
+copy their files into your profile directory. A path that does not exist
+throws an `InvalidArgumentException`.
 
-## 📘 API Reference
+## Limitations
 
-### `LanguageDetector`
+- The detector returns one language per snippet. Mixed content, such as HTML
+  with inline JavaScript, resolves to the best scoring profile.
+- Short snippets carry few signals and return low confidence.
+- Detection is heuristic: Twig, HTML and the other languages are scored, not
+  parsed.
 
-* `__construct(?string $profilesPath = null)`
-* `detect(string $code): DetectionResult`
+## Contributing
 
-### `DetectionResult`
+Contributions of all kinds are welcome. Visit the
+[project on GitHub](https://github.com/altophp/language-detector) to
+[report a bug](https://github.com/altophp/language-detector/issues/new),
+[suggest a feature](https://github.com/altophp/language-detector/issues/new), or
+[open a pull request](https://github.com/altophp/language-detector/pulls).
 
-* `getLanguage(): ?string`
-* `getConfidence(): float`
-* `isDefinitive(): bool`
+Before submitting code, run:
 
+```bash
+# Runs PHP CS Fixer, PHPStan, and PHPUnit
+composer qa
+```
 
-## 🏎 Performance Tips
+Changes to public behavior should include tests and documentation.
 
-* ✅ Larger snippets = better results
-* ✅ PHP detection uses tokenizer, not heuristics
-* ✅ Profiles are cached in memory
-* ❌ Avoid mixing multiple languages in one snippet
+## Support
 
+ALTO Language Detector is open source and independently maintained by
+[Simon André](https://smnandre.dev). If it is useful to your work, you can
+support its continued development through
+[GitHub Sponsors](https://github.com/sponsors/smnandre).
 
-## 🧱 Limitations
+Sharing the package or
+[starring it on GitHub](https://github.com/altophp/language-detector) also helps.
 
-* Not designed for multi-language files (e.g., HTML+JS)
-* May confuse dialects (e.g., Java vs. C#)
-* Template engines (like Twig) are heuristically supported, not parsed
+## License
 
-
-## 🤝 Contributing
-
-Issues, improvements, and new profiles are welcome via pull requests.
-
-
-## 🪪 License
-
-MIT — see [LICENSE](LICENSE).
-
-Made with ❤️ by the Alto project team.
+ALTO Language Detector is released by [ALTO PHP](https://altophp.com) under the
+[MIT License](LICENSE).
